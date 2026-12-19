@@ -20,6 +20,8 @@
 #     (product / bundle id / version / plugin dir / a DETERMINISTIC per-product Windows
 #     installer GUID derived from the bundle id) — consumed by packaging/macos/
 #     package_all.sh and the Windows installer script.
+#   * on macOS, a check after every build that warns when /Library/Audio/Plug-Ins
+#     also holds an installed copy of the plugin (cmake/WarnSystemCopy.cmake)
 #   * app icon by convention: if the plugin repo has packaging/icon.png (square,
 #     1024×1024 recommended), JUCE bakes it into the bundles at build time — macOS
 #     .icns (Standalone .app + plugin bundles), Windows .ico (Standalone .exe).
@@ -205,4 +207,25 @@ function(dmse_add_plugin target)
   \"packSamples\": ${_dmse_pack}
 }
 ")
+
+    # The build copies into the user plugin folders, and the installer into the
+    # system ones. A host sees both and may load either, so after each build on
+    # macOS this says so when the system folder also holds this plugin. A target
+    # of its own, which runs on every build, so the warning comes back for as
+    # long as the copy is there. It only warns, since removing the copy needs
+    # admin rights.
+    if(APPLE)
+        set(_dmse_copy_checks "")
+        foreach(_dmse_pair IN ITEMS AU:Components VST3:VST3)
+            string(REPLACE ":" ";" _dmse_pair "${_dmse_pair}")
+            list(GET _dmse_pair 0 _dmse_format)
+            list(GET _dmse_pair 1 _dmse_folder)
+            list(APPEND _dmse_copy_checks COMMAND "${CMAKE_COMMAND}"
+                "-DBUILT=$<TARGET_BUNDLE_DIR:${target}_${_dmse_format}>"
+                "-DSYSTEM_DIR=/Library/Audio/Plug-Ins/${_dmse_folder}"
+                -P "${DMSE_ENGINE_DIR}/cmake/WarnSystemCopy.cmake")
+        endforeach()
+        add_custom_target(${target}_system_copies ALL ${_dmse_copy_checks} VERBATIM)
+        add_dependencies(${target}_system_copies ${target}_AU ${target}_VST3)
+    endif()
 endfunction()
