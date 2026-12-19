@@ -10,6 +10,9 @@
 
 name: Format
 
+permissions:
+  contents: read
+
 on:
   push:
   pull_request:
