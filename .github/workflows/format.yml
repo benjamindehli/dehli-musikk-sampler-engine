@@ -15,6 +15,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The job only reads the repository and checks its formatting.
+permissions:
+  contents: read
+
 jobs:
   clang-format:
     runs-on: ubuntu-latest
