@@ -10,13 +10,14 @@
 
 name: Format
 
-permissions:
-  contents: read
-
 on:
   push:
   pull_request:
   workflow_dispatch:
+
+# The job only reads the repository and checks its formatting.
+permissions:
+  contents: read
 
 jobs:
   clang-format:
